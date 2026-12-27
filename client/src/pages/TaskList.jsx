@@ -81,6 +81,11 @@ export default function TaskList() {
           categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>),
         )}
         {filter('assignedToId', 'Assignee', <option value={user.id}>Me</option>)}
+        {params.size > 0 && (
+          <button type="button" className="secondary" onClick={() => setParams({}, { replace: true })}>
+            Clear filters
+          </button>
+        )}
       </div>
       <ImportExport onImported={reload} />
       <Alert message={error} />
