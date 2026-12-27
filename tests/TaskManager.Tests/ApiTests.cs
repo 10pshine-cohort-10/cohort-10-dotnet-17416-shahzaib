@@ -169,4 +169,12 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
     }
+
+    [Fact]
+    public async Task Health_endpoint_reports_the_database()
+    {
+        var response = await factory.CreateClient().GetAsync("/health");
+
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
 }

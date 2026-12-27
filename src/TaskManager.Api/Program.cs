@@ -83,6 +83,7 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSignalR();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
@@ -114,6 +115,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health");
 // Drop live connections when their token expires instead of leaving them open.
 app.MapHub<TaskHub>("/hubs/tasks", options => options.CloseOnAuthenticationExpiration = true);
 app.MapFallbackToFile("{*path:regex(^(?!api|hubs).*$)}", "index.html");
