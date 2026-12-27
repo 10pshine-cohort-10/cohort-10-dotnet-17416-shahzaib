@@ -70,7 +70,7 @@ As environment variables, replace `:` with `__`. Do not commit secrets.
 | Dashboard counts | Their tasks | All tasks |
 | Manage user roles and add categories | No | Yes |
 
-A role change takes effect at that user's next login.
+Changing a role takes effect immediately: that user has to log in again.
 
 ## Database schema
 
@@ -92,6 +92,7 @@ A role change takes effect at that user's next login.
 | `GET /api/dashboard` | Counts by status |
 | `GET /api/categories`, `POST /api/categories` | Creating is admin only |
 | `/hubs/tasks` | SignalR: `taskChanged` events |
+| `GET /health` | Is the API up and the database reachable |
 
 Errors are returned as Problem Details (`application/problem+json`).
 

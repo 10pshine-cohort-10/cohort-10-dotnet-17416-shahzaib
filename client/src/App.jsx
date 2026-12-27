@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import Admin from './pages/Admin'
 import AuthPage from './pages/AuthPage'
 import Dashboard from './pages/Dashboard'
+import NotFound from './pages/NotFound'
 import Profile from './pages/Profile'
 import TaskDetail from './pages/TaskDetail'
 import TaskForm from './pages/TaskForm'
@@ -25,8 +26,8 @@ export default function App() {
         <Route path="/tasks/:id/edit" element={<TaskForm key="edit" />} />
         <Route path="/profile" element={<Profile />} />
         {isAdmin && <Route path="/admin" element={<Admin />} />}
+        <Route path="*" element={<NotFound />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

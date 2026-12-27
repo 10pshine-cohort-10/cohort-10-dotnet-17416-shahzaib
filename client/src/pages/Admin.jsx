@@ -37,7 +37,7 @@ export default function Admin() {
       <h1>Administration</h1>
       <Alert message={error || users.error || categories.error} />
       <h2>Users</h2>
-      <p>A role change applies the next time that user logs in.</p>
+      <p>Changing a role signs that user out.</p>
       <div className="table-wrap">
         <table>
           <thead>
