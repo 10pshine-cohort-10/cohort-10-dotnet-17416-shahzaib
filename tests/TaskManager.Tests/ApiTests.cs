@@ -147,4 +147,17 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         imported.EnsureSuccessStatusCode();
         Assert.Equal(1, (await imported.Content.ReadFromJsonAsync<ImportResult>(Json))!.Imported);
     }
+
+    [Fact]
+    public async Task A_role_change_invalidates_the_old_token()
+    {
+        var user = await SignedInAsync();
+        var admin = await SignedInAsync(ApiFactory.AdminEmail, ApiFactory.AdminPassword);
+        var me = await user.GetFromJsonAsync<UserDto>("/api/users/me", Json);
+
+        (await admin.PutAsJsonAsync($"/api/users/{me!.Id}/role", new ChangeRoleRequest(Roles.Admin)))
+            .EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await user.GetAsync("/api/users/me")).StatusCode);
+    }
 }

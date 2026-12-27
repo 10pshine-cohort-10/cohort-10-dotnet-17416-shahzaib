@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
@@ -53,6 +54,16 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                 if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
                     context.Token = token;
                 return Task.CompletedTask;
+            },
+            // A token stays valid until it expires, so compare its role with the database
+            // to make a demotion or removal take effect on the very next request.
+            OnTokenValidated = async context =>
+            {
+                var caller = CurrentUser.From(context.Principal!);
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var role = await db.Users.Where(u => u.Id == caller.Id).Select(u => u.Role).SingleOrDefaultAsync();
+                if (role != caller.Role)
+                    context.Fail("The account has changed. Please log in again.");
             }
         };
     });
