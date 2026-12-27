@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/context'
 import Alert from '../components/Alert'
 import ImportExport from '../components/ImportExport'
 import useLoad from '../hooks/useLoad'
@@ -15,6 +16,7 @@ const isOverdue = (task) =>
 export default function TaskList() {
   // Filters live in the URL, so they survive reloads and the back button.
   const [params, setParams] = useSearchParams()
+  const { user } = useAuth()
   const page = Number(params.get('page')) || 1
 
   const query = new URLSearchParams(params)
@@ -78,6 +80,7 @@ export default function TaskList() {
           'Category',
           categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>),
         )}
+        {filter('assignedToId', 'Assignee', <option value={user.id}>Me</option>)}
       </div>
       <ImportExport onImported={reload} />
       <Alert message={error} />
