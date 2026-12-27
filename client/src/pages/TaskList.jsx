@@ -8,6 +8,10 @@ import { options, PRIORITIES, STATUSES } from '../labels'
 
 const PAGE_SIZE = 10
 
+// The sv-SE locale formats a date as YYYY-MM-DD in local time, matching the API.
+const isOverdue = (task) =>
+  task.status !== 'Completed' && task.dueDate !== null && task.dueDate < new Date().toLocaleDateString('sv-SE')
+
 export default function TaskList() {
   // Filters live in the URL, so they survive reloads and the back button.
   const [params, setParams] = useSearchParams()
@@ -98,7 +102,10 @@ export default function TaskList() {
                   <td><Link to={`/tasks/${task.id}`}>{task.title}</Link></td>
                   <td><span className={`badge ${task.status}`}>{STATUSES[task.status]}</span></td>
                   <td>{PRIORITIES[task.priority]}</td>
-                  <td>{task.dueDate ?? '—'}</td>
+                  <td className={isOverdue(task) ? 'overdue' : undefined}>
+                    {task.dueDate ?? '—'}
+                    {isOverdue(task) && ' (overdue)'}
+                  </td>
                   <td>{task.categoryName ?? '—'}</td>
                   <td>{task.assignedToName ?? 'Unassigned'}</td>
                 </tr>
