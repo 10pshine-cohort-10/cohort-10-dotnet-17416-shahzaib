@@ -1,0 +1,47 @@
+import { useState } from 'react'
+import { api } from '../api/client'
+import Alert from './Alert'
+
+export default function ImportExport({ onImported }) {
+  const [notice, setNotice] = useState({ message: '', kind: 'error' })
+
+  const exportTasks = async () => {
+    try {
+      const url = URL.createObjectURL(await api.download('/tasks/export'))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'tasks.json'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setNotice({ message: e.message, kind: 'error' })
+    }
+  }
+
+  const importTasks = async (event) => {
+    const input = event.target
+    const file = input.files[0]
+    if (!file) return
+    try {
+      const { imported } = await api.post('/tasks/import', JSON.parse(await file.text()))
+      setNotice({ message: `Imported ${imported} task(s).`, kind: 'success' })
+      onImported()
+    } catch (e) {
+      const message = e instanceof SyntaxError ? 'That file is not valid JSON.' : e.message
+      setNotice({ message, kind: 'error' })
+    } finally {
+      input.value = ''
+    }
+  }
+
+  return (
+    <div className="import-export">
+      <button type="button" className="secondary" onClick={exportTasks}>Export</button>
+      <label className="button secondary">
+        Import
+        <input type="file" accept=".json,application/json" onChange={importTasks} hidden />
+      </label>
+      <Alert {...notice} />
+    </div>
+  )
+}
