@@ -171,4 +171,12 @@ public sealed class TaskServiceTests : IDisposable
         await Assert.ThrowsAsync<BadRequestException>(() => _service.ImportAsync(items, _alice));
         Assert.Empty(_database.Db.Tasks);
     }
+
+    [Fact]
+    public async Task A_blank_description_is_stored_as_empty()
+    {
+        var task = await _service.CreateAsync(Request(description: "   "), _alice);
+
+        Assert.Null(task.Description);
+    }
 }
