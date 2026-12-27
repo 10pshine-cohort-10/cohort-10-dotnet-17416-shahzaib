@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Alert from '../components/Alert'
 import ImportExport from '../components/ImportExport'
@@ -31,6 +32,21 @@ export default function TaskList() {
     )
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
+  const pastTheEnd = !loading && data !== null && page > pages
+  // Deleting the last task on a page would otherwise leave an empty page behind.
+  useEffect(() => {
+    if (pastTheEnd) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          next.set('page', String(pages))
+          return next
+        },
+        { replace: true },
+      )
+    }
+  }, [pastTheEnd, pages, setParams])
+
   const filter = (name, label, children) => (
     <select aria-label={label} value={params.get(name) ?? ''} onChange={(e) => setFilter(name, e.target.value)}>
       <option value="">{label}: all</option>
