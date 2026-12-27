@@ -106,7 +106,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHub<TaskHub>("/hubs/tasks");
+// Drop live connections when their token expires instead of leaving them open.
+app.MapHub<TaskHub>("/hubs/tasks", options => options.CloseOnAuthenticationExpiration = true);
 app.MapFallbackToFile("{*path:regex(^(?!api|hubs).*$)}", "index.html");
 
 await app.InitializeDatabaseAsync();
