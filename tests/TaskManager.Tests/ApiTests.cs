@@ -177,4 +177,19 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task Too_many_login_attempts_are_rejected()
+    {
+        using var limited = factory.WithWebHostBuilder(
+            builder => builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "2"));
+        var client = limited.CreateClient();
+        var attempt = new LoginRequest("nobody@example.test", "wrong-password");
+
+        await client.PostAsJsonAsync("/api/auth/login", attempt);
+        await client.PostAsJsonAsync("/api/auth/login", attempt);
+        var third = await client.PostAsJsonAsync("/api/auth/login", attempt);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, third.StatusCode);
+    }
 }
