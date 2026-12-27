@@ -29,9 +29,13 @@ public class UserService(
             throw new ConflictException("An account with this email already exists.");
 
         // Self-registration never grants the Admin role.
+        var fullName = request.FullName.Trim();
+        if (fullName.Length < 2)
+            throw new BadRequestException("Full name must be at least 2 characters.");
+
         var user = new User
         {
-            FullName = request.FullName.Trim(),
+            FullName = fullName,
             Email = email,
             Role = Roles.User,
             CreatedAt = DateTime.UtcNow
