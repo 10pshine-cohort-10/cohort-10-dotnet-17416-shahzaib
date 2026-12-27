@@ -42,7 +42,18 @@ public class UserService(
         };
         user.PasswordHash = hasher.HashPassword(user, request.Password);
         db.Users.Add(user);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Another request can register the same email between the check above and this save.
+            db.Entry(user).State = EntityState.Detached;
+            if (await db.Users.AnyAsync(u => u.Email == email))
+                throw new ConflictException("An account with this email already exists.");
+            throw;
+        }
 
         logger.LogInformation("User {UserId} registered", user.Id);
         return Authenticate(user);
