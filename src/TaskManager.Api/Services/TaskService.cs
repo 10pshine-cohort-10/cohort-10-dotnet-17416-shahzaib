@@ -150,7 +150,7 @@ public class TaskService(AppDbContext db, ITaskNotifier notifier, ILogger<TaskSe
                 Priority = source.Priority,
                 DueDate = source.DueDate,
                 // Unknown category names are ignored: only administrators create categories.
-                CategoryId = source.Category is not null && categories.TryGetValue(source.Category, out var id) ? id : null,
+                CategoryId = source.Category is not null && categories.TryGetValue(source.Category.Trim(), out var id) ? id : null,
                 CreatedById = user.Id,
                 AssignedToId = user.Id,
                 CreatedAt = now,

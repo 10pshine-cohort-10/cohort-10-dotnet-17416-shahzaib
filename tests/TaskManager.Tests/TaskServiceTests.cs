@@ -179,4 +179,14 @@ public sealed class TaskServiceTests : IDisposable
 
         Assert.Null(task.Description);
     }
+
+    [Fact]
+    public async Task Import_matches_category_names_ignoring_case_and_spaces()
+    {
+        TaskTransfer[] items = [new("Imported", null, TaskState.Pending, TaskPriority.Low, null, " work ")];
+
+        await _service.ImportAsync(items, _alice);
+
+        Assert.Equal(1, Assert.Single(_database.Db.Tasks).CategoryId);
+    }
 }
