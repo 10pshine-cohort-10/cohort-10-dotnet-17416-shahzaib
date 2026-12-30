@@ -29,16 +29,31 @@ public class UserService(
             throw new ConflictException("An account with this email already exists.");
 
         // Self-registration never grants the Admin role.
+        var fullName = request.FullName.Trim();
+        if (fullName.Length < 2)
+            throw new BadRequestException("Full name must be at least 2 characters.");
+
         var user = new User
         {
-            FullName = request.FullName.Trim(),
+            FullName = fullName,
             Email = email,
             Role = Roles.User,
             CreatedAt = DateTime.UtcNow
         };
         user.PasswordHash = hasher.HashPassword(user, request.Password);
         db.Users.Add(user);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Another request can register the same email between the check above and this save.
+            db.Entry(user).State = EntityState.Detached;
+            if (await db.Users.AnyAsync(u => u.Email == email))
+                throw new ConflictException("An account with this email already exists.");
+            throw;
+        }
 
         logger.LogInformation("User {UserId} registered", user.Id);
         return Authenticate(user);
@@ -49,8 +64,11 @@ public class UserService(
         var email = Normalize(request.Email);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
 
-        if (user is null ||
-            hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+        // Unknown emails still pay for one hash check, so response time does not reveal which accounts exist.
+        var result = hasher.VerifyHashedPassword(
+            user ?? Placeholder, user?.PasswordHash ?? PlaceholderHash, request.Password);
+
+        if (user is null || result == PasswordVerificationResult.Failed)
         {
             logger.LogWarning("Failed login attempt for user {UserId}", user?.Id);
             throw new UnauthorizedException("Invalid email or password.");
@@ -89,6 +107,11 @@ public class UserService(
         logger.LogInformation("User {ActorId} set role of user {UserId} to {Role}", actor.Id, id, role);
         return ToDto(user);
     }
+
+    private static readonly User Placeholder = new() { FullName = "", Email = "" };
+
+    private static readonly string PlaceholderHash =
+        new PasswordHasher<User>().HashPassword(Placeholder, Guid.NewGuid().ToString());
 
     private AuthResponse Authenticate(User user)
     {

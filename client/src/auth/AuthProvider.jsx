@@ -5,6 +5,7 @@ import { AuthContext } from './context'
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(() => Boolean(getToken()))
+  const [error, setError] = useState('')
 
   const logout = useCallback(() => {
     setToken(null)
@@ -17,7 +18,9 @@ export default function AuthProvider({ children }) {
     api
       .get('/users/me')
       .then(setUser)
-      .catch(logout)
+      // A 401 already logs out through the handler above. Other failures, such as the
+      // server restarting, must not throw away a good session.
+      .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [logout])
 
@@ -37,5 +40,13 @@ export default function AuthProvider({ children }) {
   }, [user, logout])
 
   if (loading) return <p className="center">Loading…</p>
+  if (error && getToken() && !user) {
+    return (
+      <div className="center">
+        <p>{error}</p>
+        <button type="button" onClick={() => window.location.reload()}>Try again</button>
+      </div>
+    )
+  }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

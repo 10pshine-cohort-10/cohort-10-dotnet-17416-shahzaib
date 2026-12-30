@@ -147,4 +147,49 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         imported.EnsureSuccessStatusCode();
         Assert.Equal(1, (await imported.Content.ReadFromJsonAsync<ImportResult>(Json))!.Imported);
     }
+
+    [Fact]
+    public async Task A_role_change_invalidates_the_old_token()
+    {
+        var user = await SignedInAsync();
+        var admin = await SignedInAsync(ApiFactory.AdminEmail, ApiFactory.AdminPassword);
+        var me = await user.GetFromJsonAsync<UserDto>("/api/users/me", Json);
+
+        (await admin.PutAsJsonAsync($"/api/users/{me!.Id}/role", new ChangeRoleRequest(Roles.Admin)))
+            .EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await user.GetAsync("/api/users/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Responses_carry_security_headers()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/tasks");
+
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+    }
+
+    [Fact]
+    public async Task Health_endpoint_reports_the_database()
+    {
+        var response = await factory.CreateClient().GetAsync("/health");
+
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Too_many_login_attempts_are_rejected()
+    {
+        using var limited = factory.WithWebHostBuilder(
+            builder => builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "2"));
+        var client = limited.CreateClient();
+        var attempt = new LoginRequest("nobody@example.test", "wrong-password");
+
+        await client.PostAsJsonAsync("/api/auth/login", attempt);
+        await client.PostAsJsonAsync("/api/auth/login", attempt);
+        var third = await client.PostAsJsonAsync("/api/auth/login", attempt);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, third.StatusCode);
+    }
 }

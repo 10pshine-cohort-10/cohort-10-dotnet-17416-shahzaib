@@ -23,7 +23,9 @@ export default function ImportExport({ onImported }) {
     const file = input.files[0]
     if (!file) return
     try {
-      const { imported } = await api.post('/tasks/import', JSON.parse(await file.text()))
+      const tasks = JSON.parse(await file.text())
+      if (!Array.isArray(tasks)) throw new Error('The file must contain a list of tasks.')
+      const { imported } = await api.post('/tasks/import', tasks)
       setNotice({ message: `Imported ${imported} task(s).`, kind: 'success' })
       onImported()
     } catch (e) {
