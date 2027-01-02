@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/context'
 import Alert from '../components/Alert'
 import ImportExport from '../components/ImportExport'
 import useLoad from '../hooks/useLoad'
@@ -7,9 +9,14 @@ import { options, PRIORITIES, STATUSES } from '../labels'
 
 const PAGE_SIZE = 10
 
+// The sv-SE locale formats a date as YYYY-MM-DD in local time, matching the API.
+const isOverdue = (task) =>
+  task.status !== 'Completed' && task.dueDate !== null && task.dueDate < new Date().toLocaleDateString('sv-SE')
+
 export default function TaskList() {
   // Filters live in the URL, so they survive reloads and the back button.
   const [params, setParams] = useSearchParams()
+  const { user } = useAuth()
   const page = Number(params.get('page')) || 1
 
   const query = new URLSearchParams(params)
@@ -31,6 +38,21 @@ export default function TaskList() {
     )
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
+  const pastTheEnd = !loading && data !== null && page > pages
+  // Deleting the last task on a page would otherwise leave an empty page behind.
+  useEffect(() => {
+    if (pastTheEnd) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          next.set('page', String(pages))
+          return next
+        },
+        { replace: true },
+      )
+    }
+  }, [pastTheEnd, pages, setParams])
+
   const filter = (name, label, children) => (
     <select aria-label={label} value={params.get(name) ?? ''} onChange={(e) => setFilter(name, e.target.value)}>
       <option value="">{label}: all</option>
@@ -58,6 +80,12 @@ export default function TaskList() {
           'Category',
           categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>),
         )}
+        {filter('assignedToId', 'Assignee', <option value={user.id}>Me</option>)}
+        {params.size > 0 && (
+          <button type="button" className="secondary" onClick={() => setParams({}, { replace: true })}>
+            Clear filters
+          </button>
+        )}
       </div>
       <ImportExport onImported={reload} />
       <Alert message={error} />
@@ -82,7 +110,10 @@ export default function TaskList() {
                   <td><Link to={`/tasks/${task.id}`}>{task.title}</Link></td>
                   <td><span className={`badge ${task.status}`}>{STATUSES[task.status]}</span></td>
                   <td>{PRIORITIES[task.priority]}</td>
-                  <td>{task.dueDate ?? '—'}</td>
+                  <td className={isOverdue(task) ? 'overdue' : undefined}>
+                    {task.dueDate ?? '—'}
+                    {isOverdue(task) && ' (overdue)'}
+                  </td>
                   <td>{task.categoryName ?? '—'}</td>
                   <td>{task.assignedToName ?? 'Unassigned'}</td>
                 </tr>

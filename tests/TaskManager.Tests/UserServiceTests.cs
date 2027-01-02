@@ -64,4 +64,12 @@ public sealed class UserServiceTests : IDisposable
         await Assert.ThrowsAsync<BadRequestException>(() => _service.ChangeRoleAsync(admin.Id, Roles.User, admin));
         await Assert.ThrowsAsync<BadRequestException>(() => _service.ChangeRoleAsync(user.Id, "Owner", admin));
     }
+
+    [Fact]
+    public async Task Register_rejects_a_name_that_is_blank_after_trimming()
+    {
+        var request = Registration() with { FullName = "  a   " };
+
+        await Assert.ThrowsAsync<BadRequestException>(() => _service.RegisterAsync(request));
+    }
 }

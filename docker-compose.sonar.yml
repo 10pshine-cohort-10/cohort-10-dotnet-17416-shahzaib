@@ -1,0 +1,15 @@
+# Local SonarQube server: docker compose -f docker-compose.sonar.yml up -d
+# Then open http://localhost:9000, change the default password and create a token.
+services:
+  sonarqube:
+    image: sonarqube:community
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+      - sonar_logs:/opt/sonarqube/logs
+volumes:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:

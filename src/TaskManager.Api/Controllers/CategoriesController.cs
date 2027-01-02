@@ -26,7 +26,17 @@ public class CategoriesController(AppDbContext db, ILogger<CategoriesController>
 
         var category = new Category { Name = name };
         db.Categories.Add(category);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            db.Entry(category).State = EntityState.Detached;
+            if (await db.Categories.AnyAsync(c => c.Name == name))
+                throw new ConflictException("That category already exists.");
+            throw;
+        }
         logger.LogInformation("User {UserId} created category {CategoryId}", Caller.Id, category.Id);
         return StatusCode(StatusCodes.Status201Created, new CategoryDto(category.Id, category.Name));
     }

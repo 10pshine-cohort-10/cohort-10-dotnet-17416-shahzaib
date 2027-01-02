@@ -145,12 +145,12 @@ public class TaskService(AppDbContext db, ITaskNotifier notifier, ILogger<TaskSe
             created.Add(new TaskItem
             {
                 Title = source.Title.Trim(),
-                Description = source.Description,
+                Description = Clean(source.Description),
                 Status = source.Status,
                 Priority = source.Priority,
                 DueDate = source.DueDate,
                 // Unknown category names are ignored: only administrators create categories.
-                CategoryId = source.Category is not null && categories.TryGetValue(source.Category, out var id) ? id : null,
+                CategoryId = source.Category is not null && categories.TryGetValue(source.Category.Trim(), out var id) ? id : null,
                 CreatedById = user.Id,
                 AssignedToId = user.Id,
                 CreatedAt = now,
@@ -192,7 +192,7 @@ public class TaskService(AppDbContext db, ITaskNotifier notifier, ILogger<TaskSe
     private static void Apply(TaskItem task, SaveTaskRequest request, DateTime now)
     {
         task.Title = request.Title.Trim();
-        task.Description = request.Description?.Trim();
+        task.Description = Clean(request.Description);
         task.Status = request.Status;
         task.Priority = request.Priority;
         task.DueDate = request.DueDate;
@@ -200,6 +200,8 @@ public class TaskService(AppDbContext db, ITaskNotifier notifier, ILogger<TaskSe
         task.AssignedToId = request.AssignedToId;
         task.UpdatedAt = now;
     }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private static bool CanManage(TaskItem task, CurrentUser user) => user.IsAdmin || task.CreatedById == user.Id;
 

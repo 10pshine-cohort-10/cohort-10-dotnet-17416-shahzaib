@@ -171,4 +171,22 @@ public sealed class TaskServiceTests : IDisposable
         await Assert.ThrowsAsync<BadRequestException>(() => _service.ImportAsync(items, _alice));
         Assert.Empty(_database.Db.Tasks);
     }
+
+    [Fact]
+    public async Task A_blank_description_is_stored_as_empty()
+    {
+        var task = await _service.CreateAsync(Request(description: "   "), _alice);
+
+        Assert.Null(task.Description);
+    }
+
+    [Fact]
+    public async Task Import_matches_category_names_ignoring_case_and_spaces()
+    {
+        TaskTransfer[] items = [new("Imported", null, TaskState.Pending, TaskPriority.Low, null, " work ")];
+
+        await _service.ImportAsync(items, _alice);
+
+        Assert.Equal(1, Assert.Single(_database.Db.Tasks).CategoryId);
+    }
 }
