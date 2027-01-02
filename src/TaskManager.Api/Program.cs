@@ -83,6 +83,8 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<TaskConnections>();
+builder.Services.AddSingleton<IUserConnections>(services => services.GetRequiredService<TaskConnections>());
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();

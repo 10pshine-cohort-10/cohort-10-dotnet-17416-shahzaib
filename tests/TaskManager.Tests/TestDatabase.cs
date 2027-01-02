@@ -38,6 +38,13 @@ public sealed class TestDatabase : IDisposable
     }
 }
 
+public sealed class RecordingConnections : IUserConnections
+{
+    public List<int> Disconnected { get; } = [];
+
+    public void Disconnect(int userId) => Disconnected.Add(userId);
+}
+
 public sealed class RecordingNotifier : ITaskNotifier
 {
     public List<(int TaskId, string Action, int[] UserIds)> Calls { get; } = [];

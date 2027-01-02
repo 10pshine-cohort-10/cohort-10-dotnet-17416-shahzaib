@@ -1,4 +1,7 @@
+using System.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TaskManager.Api.Data;
 using TaskManager.Api.Dtos;
@@ -20,6 +23,7 @@ public class UserService(
     AppDbContext db,
     IPasswordHasher<User> hasher,
     ITokenService tokens,
+    IUserConnections connections,
     ILogger<UserService> logger) : IUserService
 {
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
@@ -100,13 +104,42 @@ public class UserService(
         if (id == actor.Id)
             throw new BadRequestException("You cannot change your own role.");
 
-        var user = await db.Users.FindAsync(id) ?? throw new NotFoundException("User not found.");
-        user.Role = role;
-        await db.SaveChangesAsync();
+        User user;
+        bool changed;
+        try
+        {
+            // Two administrators demoting each other at once must not both succeed, so the actor
+            // is checked again in the same serializable transaction that writes the new role.
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            if (!await db.Users.AnyAsync(u => u.Id == actor.Id && u.Role == Roles.Admin))
+                throw new ForbiddenException("Your administrator access has been removed.");
+
+            user = await db.Users.FindAsync(id) ?? throw new NotFoundException("User not found.");
+            changed = user.Role != role;
+            user.Role = role;
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (Exception ex) when (IsLockConflict(ex))
+        {
+            throw new ConflictException("Another change happened at the same time. Please try again.");
+        }
+
+        if (changed)
+            connections.Disconnect(id);
 
         logger.LogInformation("User {ActorId} set role of user {UserId} to {Role}", actor.Id, id, role);
         return ToDto(user);
     }
+
+    // SQL Server reports the losing side as a deadlock victim (1205), SQLite as busy or locked (5, 6).
+    private static bool IsLockConflict(Exception? ex) => ex switch
+    {
+        null => false,
+        SqlException { Number: 1205 } => true,
+        SqliteException { SqliteErrorCode: 5 or 6 } => true,
+        _ => IsLockConflict(ex.InnerException)
+    };
 
     private static readonly User Placeholder = new() { FullName = "", Email = "" };
 

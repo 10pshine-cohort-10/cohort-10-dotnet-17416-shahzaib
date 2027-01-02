@@ -11,11 +11,12 @@ public sealed class UserServiceTests : IDisposable
 {
     private readonly TestDatabase _database = new();
     private readonly UserService _service;
+    private readonly RecordingConnections _connections = new();
 
     public UserServiceTests()
     {
         var tokens = new TokenService(Options.Create(new JwtOptions { Key = new string('k', 48) }));
-        _service = new UserService(_database.Db, new PasswordHasher<User>(), tokens, NullLogger<UserService>.Instance);
+        _service = new UserService(_database.Db, new PasswordHasher<User>(), tokens, _connections, NullLogger<UserService>.Instance);
     }
 
     public void Dispose() => _database.Dispose();
@@ -71,5 +72,29 @@ public sealed class UserServiceTests : IDisposable
         var request = Registration() with { FullName = "  a   " };
 
         await Assert.ThrowsAsync<BadRequestException>(() => _service.RegisterAsync(request));
+    }
+
+    [Fact]
+    public async Task Changing_a_role_closes_that_users_live_connections()
+    {
+        var admin = _database.AddUser("Admin", Roles.Admin);
+        var other = _database.AddUser("Ivan", Roles.Admin);
+
+        await _service.ChangeRoleAsync(other.Id, Roles.Admin, admin);
+        Assert.Empty(_connections.Disconnected);
+
+        await _service.ChangeRoleAsync(other.Id, Roles.User, admin);
+        Assert.Equal([other.Id], _connections.Disconnected);
+    }
+
+    [Fact]
+    public async Task An_administrator_who_was_just_demoted_cannot_change_roles()
+    {
+        var first = _database.AddUser("First", Roles.Admin);
+        var second = _database.AddUser("Second", Roles.Admin);
+        await _service.ChangeRoleAsync(second.Id, Roles.User, first);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => _service.ChangeRoleAsync(first.Id, Roles.User, second));
+        Assert.Equal(Roles.Admin, _database.Db.Users.Single(u => u.Id == first.Id).Role);
     }
 }

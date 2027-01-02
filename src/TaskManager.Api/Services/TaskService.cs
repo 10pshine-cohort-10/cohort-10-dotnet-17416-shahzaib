@@ -133,7 +133,10 @@ public class TaskService(AppDbContext db, ITaskNotifier notifier, ILogger<TaskSe
         if (tasks.Count == 0 || tasks.Count > MaxImportSize)
             throw new BadRequestException($"Import between 1 and {MaxImportSize} tasks at a time.");
 
-        var categories = await db.Categories.ToDictionaryAsync(c => c.Name, c => c.Id, StringComparer.OrdinalIgnoreCase);
+        // Grouped, because an older database may hold names that differ only in case.
+        var categories = (await db.Categories.OrderBy(c => c.Id).ToListAsync())
+            .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
         var now = DateTime.UtcNow;
         var created = new List<TaskItem>();
 

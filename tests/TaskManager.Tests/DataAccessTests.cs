@@ -51,4 +51,12 @@ public sealed class DataAccessTests : IDisposable
 
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
     }
+
+    [Fact]
+    public async Task Category_names_are_unique_regardless_of_case()
+    {
+        _database.Db.Categories.Add(new Category { Name = "WORK" });
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => _database.Db.SaveChangesAsync());
+    }
 }
