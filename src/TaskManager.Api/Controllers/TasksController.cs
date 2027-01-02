@@ -41,7 +41,8 @@ public class TasksController(ITaskService tasks) : ApiController
     }
 
     [HttpPost("import")]
-    [RequestSizeLimit(2_000_000)]
+    // Room for 500 tasks with full-length text, even when every character needs several bytes.
+    [RequestSizeLimit(8_000_000)]
     public async Task<ActionResult<ImportResult>> Import(List<TaskTransfer> items) =>
         await tasks.ImportAsync(items, Caller);
 }

@@ -24,6 +24,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             category.Property(c => c.Name).HasMaxLength(50);
             category.HasIndex(c => c.Name).IsUnique();
+            if (Database.IsSqlite())
+                category.Property(c => c.Name).UseCollation("NOCASE");
             category.HasData(
                 new Category { Id = 1, Name = "Work" },
                 new Category { Id = 2, Name = "Personal" },

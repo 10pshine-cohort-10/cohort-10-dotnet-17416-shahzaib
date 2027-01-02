@@ -7,7 +7,7 @@ SQL Server, Serilog, SignalR and xUnit.
 
 ## Run it locally
 
-Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Node.js 22 or newer.
+Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Node.js 22.12.0 or newer.
 
 In the Development environment the API uses a SQLite file, so no database server is needed.
 
