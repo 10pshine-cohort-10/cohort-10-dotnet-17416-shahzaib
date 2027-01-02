@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, getToken, setSessionExpiredHandler, setToken } from '../api/client'
 import { AuthContext } from './context'
 
@@ -7,7 +7,11 @@ export default function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => Boolean(getToken()))
   const [error, setError] = useState('')
 
+  // Only the most recent sign in may update the session.
+  const attempt = useRef(0)
+
   const logout = useCallback(() => {
+    attempt.current += 1
     setToken(null)
     setUser(null)
   }, [])
@@ -26,7 +30,9 @@ export default function AuthProvider({ children }) {
 
   const value = useMemo(() => {
     const signIn = async (path, body) => {
+      const current = ++attempt.current
       const result = await api.post(path, body)
+      if (current !== attempt.current) return
       setToken(result.token)
       setUser(result.user)
     }

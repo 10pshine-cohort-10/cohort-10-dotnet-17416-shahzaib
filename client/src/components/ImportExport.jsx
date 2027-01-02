@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import Alert from './Alert'
 
 export default function ImportExport({ onImported }) {
   const [notice, setNotice] = useState({ message: '', kind: 'error' })
+
+  const fileInput = useRef(null)
 
   const exportTasks = async () => {
     try {
@@ -39,10 +41,8 @@ export default function ImportExport({ onImported }) {
   return (
     <div className="import-export">
       <button type="button" className="secondary" onClick={exportTasks}>Export</button>
-      <label className="button secondary">
-        Import
-        <input type="file" accept=".json,application/json" onChange={importTasks} hidden />
-      </label>
+      <button type="button" className="secondary" onClick={() => fileInput.current.click()}>Import</button>
+      <input ref={fileInput} type="file" accept=".json,application/json" onChange={importTasks} hidden />
       <Alert {...notice} />
     </div>
   )

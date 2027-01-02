@@ -9,7 +9,7 @@ import { PRIORITIES, STATUSES } from '../labels'
 export default function TaskDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data: task, error, reload } = useLoad(`/tasks/${id}`)
+  const { data: task, error, loading, reload } = useLoad(`/tasks/${id}`)
   const [deleteError, setDeleteError] = useState('')
   // Set while this page deletes the task, so the live update does not refetch it.
   const deleting = useRef(false)
@@ -29,8 +29,8 @@ export default function TaskDetail() {
     }
   }
 
+  if (loading) return <p>Loading…</p>
   if (error) return <><Alert message={error} /><Link to="/tasks">Back to tasks</Link></>
-  if (!task) return <p>Loading…</p>
 
   const rows = [
     ['Status', STATUSES[task.status]],

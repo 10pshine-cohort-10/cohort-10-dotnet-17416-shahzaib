@@ -19,6 +19,8 @@ export default function TaskForm() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // A result kept from another task must not fill this form.
+  if (id && existing.loading) return <p>Loading…</p>
   const loadError = existing.error || users.error || categories.error
   if (loadError) return <Alert message={loadError} />
   // The inputs are uncontrolled, so render only once their initial values are known.
@@ -26,6 +28,8 @@ export default function TaskForm() {
 
   const task = id ? existing.data : { ...EMPTY, assignedToId: user.id }
   const canReassign = !id || task.canReassign
+  // Without its own option a stored value missing from the list would be saved as empty.
+  const missing = (list, value) => value && !list.some((item) => item.id === value)
 
   const submit = async (event) => {
     event.preventDefault()
@@ -77,6 +81,9 @@ export default function TaskForm() {
           Category
           <select name="categoryId" defaultValue={task.categoryId ?? ''}>
             <option value="">None</option>
+            {missing(categories.data, task.categoryId) && (
+              <option value={task.categoryId}>{task.categoryName}</option>
+            )}
             {categories.data.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
@@ -84,6 +91,9 @@ export default function TaskForm() {
           Assigned to
           <select name="assignedToId" defaultValue={task.assignedToId ?? ''} disabled={!canReassign}>
             <option value="">Unassigned</option>
+            {id && missing(users.data, task.assignedToId) && (
+              <option value={task.assignedToId}>{task.assignedToName}</option>
+            )}
             {users.data.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}
           </select>
         </label>

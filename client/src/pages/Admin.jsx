@@ -9,6 +9,7 @@ export default function Admin() {
   const users = useLoad('/users')
   const categories = useLoad('/categories')
   const [error, setError] = useState('')
+  const [adding, setAdding] = useState(false)
 
   const run = async (action, after) => {
     setError('')
@@ -20,16 +21,23 @@ export default function Admin() {
     }
   }
 
-  const addCategory = (event) => {
+  const addCategory = async (event) => {
     event.preventDefault()
+    if (adding) return
     const form = event.target
-    run(
-      () => api.post('/categories', { name: form.elements.name.value }),
-      () => {
-        form.reset()
-        categories.reload()
-      },
-    )
+    const name = form.elements.name.value
+    setAdding(true)
+    try {
+      await run(
+        () => api.post('/categories', { name }),
+        () => {
+          form.reset()
+          categories.reload()
+        },
+      )
+    } finally {
+      setAdding(false)
+    }
   }
 
   return (
@@ -67,8 +75,8 @@ export default function Admin() {
       <h2>Categories</h2>
       <p>{categories.data?.map((c) => c.name).join(', ')}</p>
       <form className="filters" onSubmit={addCategory}>
-        <input name="name" placeholder="New category" required maxLength={50} />
-        <button>Add</button>
+        <input name="name" placeholder="New category" required maxLength={50} disabled={adding} />
+        <button disabled={adding}>{adding ? 'Adding…' : 'Add'}</button>
       </form>
     </>
   )

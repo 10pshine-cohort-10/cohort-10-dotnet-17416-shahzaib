@@ -47,7 +47,8 @@ async function send(path, { method = 'GET', body } = {}) {
   }
 
   if (!response.ok) {
-    if (response.status === 401 && token) onSessionExpired()
+    // A late 401 from an earlier session must not sign out the current one.
+    if (response.status === 401 && token && token === getToken()) onSessionExpired()
     throw await toError(response)
   }
   return response
